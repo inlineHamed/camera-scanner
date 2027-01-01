@@ -151,7 +151,7 @@
             movingMotionThreshold: 0.5,
 
             // Time image must remain stable before capturing
-            stableDuration: 400,
+            stableDuration: 800,
 
             // Time movement must persist before rearming
             movingDuration: 180
@@ -175,9 +175,7 @@
 
                 resetDetection();
 
-                statusElement.textContent = "Camera running - looking for stability";
-
-                setInterval(analyzeFrame, 500);
+                setInterval(analyzeFrame, 200);
 
             } catch (error) {
                 log("ERROR: " + error);
@@ -278,7 +276,7 @@
                     stableSince = null;
 
                     statusElement.textContent =
-                        `Movement: ${(motion * 100).toFixed(1)}% of ${CONFIG.stableMotionThreshold * 100}%`;
+                        `wait for stability: ${(motion * 100).toFixed(1)}% of ${CONFIG.stableMotionThreshold * 100}%`;
                 }
 
             } else {
@@ -293,15 +291,12 @@
                         isArmed = true;
                         stableSince = null;
                         movingSince = null;
-
-                        statusElement.textContent =
-                            "Movement detected - looking for stability";
                     }
 
                 } else {
                     movingSince = null;
                     statusElement.textContent =
-                        "looking for movement " + motion.toFixed(2) + ' of ' + CONFIG.movingMotionThreshold.toFixed(2);
+                        "wait for movement " + motion.toFixed(2) + ' of ' + CONFIG.movingMotionThreshold.toFixed(2);
                 }
             }
 
