@@ -329,7 +329,7 @@
             const canvas = document.createElement("canvas");
 
             // Limit output resolution to 1600px wide
-            const scale = Math.min(1, 1600 / video.videoWidth);
+            const scale = Math.min(1, 1000 / video.videoWidth);
 
             canvas.width = Math.round(video.videoWidth * scale);
             canvas.height = Math.round(video.videoHeight * scale);
