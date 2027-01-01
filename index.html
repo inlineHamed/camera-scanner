@@ -132,6 +132,7 @@
 
         // Previous frame's grayscale pixel values
         let previousFrame = null;
+        let previousCapturedFrame = null;
 
         // Detection state
         let stableSince = null;
@@ -192,7 +193,7 @@
         }
 
         // Convert frame to grayscale and compare it with previous frame
-        function calculateMotion() {
+        function calculateMotion(baseFrame) {
 
             const width = analysisCanvas.width;
             const height = analysisCanvas.height;
@@ -207,6 +208,7 @@
             const grayscale = new Uint8Array(width * height);
 
             let changedPixels = 0;
+            let frameToCompare = baseFrame || previousFrame;
 
             for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
 
@@ -217,9 +219,9 @@
 
                 grayscale[p] = gray;
 
-                if (previousFrame) {
+                if (frameToCompare) {
                     const difference = Math.abs(
-                        gray - previousFrame[p]
+                        gray - frameToCompare[p]
                     );
 
                     if (difference > CONFIG.pixelDifferenceThreshold) {
@@ -246,7 +248,7 @@
             }
 
             const now = performance.now();
-            const motion = calculateMotion();
+            const motion = calculateMotion(previousCapturedFrame);
 
             if (isArmed) {
 
@@ -268,6 +270,7 @@
                         stableDuration >= CONFIG.stableDuration &&
                         !isCapturing
                     ) {
+                        previousCapturedFrame = previousFrame;
                         captureImage();
                     }
 
@@ -291,6 +294,7 @@
                         isArmed = true;
                         stableSince = null;
                         movingSince = null;
+                        previousCapturedFrame = null;
                     }
 
                 } else {
