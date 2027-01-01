@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Preview</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 20px;
+            font-family: system-ui, sans-serif;
+            background: #111;
+            color: white;
+        }
+
+        .camera-container {
+            width: 100%;
+            max-width: 720px;
+            aspect-ratio: 4 / 3;
+            overflow: hidden;
+            background: #222;
+            border-radius: 16px;
+            position: relative;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #startButton {
+            background: #2563eb;
+            color: white;
+        }
+
+        #stopButton {
+            background: #444;
+            color: white;
+        }
+
+        #status {
+            color: #aaa;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="camera-container">
+        <video id="camera" autoplay playsinline muted></video>
+    </div>
+
+    <div id="status">Camera is stopped</div>
+
+    <script>
+        const video = document.getElementById("camera");
+        const status = document.getElementById("status");
+
+        let stream = null;
+
+        async function startCamera() {
+            try {
+                status.textContent = "Opening camera...";
+
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: {
+                        facingMode: { ideal: "environment" },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+
+                video.srcObject = stream;
+
+                await video.play();
+
+                status.textContent = "Camera is running";
+
+            } catch (error) {
+                console.error("Camera error:", error);
+
+                status.textContent =
+                    `Camera error: ${error.message}`;
+            }
+        }
+
+        startCamera();
+    </script>
+
+</body>
+</html>
