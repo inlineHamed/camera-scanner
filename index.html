@@ -264,7 +264,7 @@
                     const stableDuration = now - stableSince;
 
                     statusElement.textContent =
-                        `Stable: ${Math.round(stableDuration)} ms`;
+                        `Stable: ${Math.round(stableDuration)} ms of ${CONFIG.stableDuration} ms`;
 
                     if (
                         stableDuration >= CONFIG.stableDuration &&
@@ -278,7 +278,7 @@
                     stableSince = null;
 
                     statusElement.textContent =
-                        `Movement: ${(motion * 100).toFixed(1)}%`;
+                        `Movement: ${(motion * 100).toFixed(1)}% of ${CONFIG.stableMotionThreshold * 100}%`;
                 }
 
             } else {
@@ -301,7 +301,7 @@
                 } else {
                     movingSince = null;
                     statusElement.textContent =
-                        "Movement detected - looking for stability " + motion.toFixed(2);
+                        "looking for movement " + motion.toFixed(2) + ' of ' + CONFIG.movingMotionThreshold.toFixed(2);
                 }
             }
 
@@ -328,7 +328,6 @@
 
             const canvas = document.createElement("canvas");
 
-            // Limit output resolution to 1600px wide
             const scale = Math.min(1, 1000 / video.videoWidth);
 
             canvas.width = Math.round(video.videoWidth * scale);
