@@ -177,7 +177,7 @@
                 statusElement.textContent = "Camera running - looking for stability";
 
                 setInterval(analyzeFrame, 500);
-                
+
             } catch (error) {
                 console.error(error);
                 statusElement.textContent = "Camera error: " + error.message;
@@ -300,8 +300,8 @@
 
                 } else {
                     movingSince = null;
-                            statusElement.textContent =
-                            "Movement detected - looking for stability " + motion.toFixed(2);
+                    statusElement.textContent =
+                        "Movement detected - looking for stability " + motion.toFixed(2);
                 }
             }
 
@@ -309,11 +309,9 @@
         }
 
         // Capture the original full-resolution video frame
-        async function captureImage() {
 
-            if (isCapturing || !video.videoWidth) {
-                return;
-            }
+        async function captureImage() {
+            if (isCapturing || !video.videoWidth) return;
 
             isCapturing = true;
             isArmed = false;
@@ -321,24 +319,40 @@
             stableSince = null;
             movingSince = null;
 
+            const started = performance.now();
+
             statusElement.textContent = "Capturing...";
+
+            console.log("Camera resolution:",
+                video.videoWidth, "x", video.videoHeight);
 
             const canvas = document.createElement("canvas");
 
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+            // Limit output resolution to 1600px wide
+            const scale = Math.min(1, 1600 / video.videoWidth);
+
+            canvas.width = Math.round(video.videoWidth * scale);
+            canvas.height = Math.round(video.videoHeight * scale);
 
             const context = canvas.getContext("2d");
 
+            const drawStarted = performance.now();
+
             context.drawImage(
                 video,
-                0,
-                0,
+                0, 0,
                 canvas.width,
                 canvas.height
             );
 
+            console.log("Draw time:",
+                performance.now() - drawStarted, "ms");
+
+            const encodeStarted = performance.now();
+
             canvas.toBlob(blob => {
+                console.log("Encode time:",
+                    performance.now() - encodeStarted, "ms");
 
                 if (!blob) {
                     statusElement.textContent = "Capture failed";
@@ -347,22 +361,22 @@
                     return;
                 }
 
-                const imageUrl = URL.createObjectURL(blob);
-
                 const image = document.createElement("img");
 
-                image.src = imageUrl;
+                image.src = URL.createObjectURL(blob);
                 image.className = "thumbnail";
-                image.alt = "Captured product image";
 
                 thumbnails.appendChild(image);
+
+                console.log("Total capture time:",
+                    performance.now() - started, "ms");
 
                 statusElement.textContent =
                     "Picture captured - waiting for movement";
 
                 isCapturing = false;
 
-            }, "image/jpeg", 0.90);
+            }, "image/jpeg", 0.85);
         }
 
         startCamera();
