@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PP-OCRv6 Tiny Text Detection</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 700px;
+            margin: 30px auto;
+            padding: 16px;
+        }
+
+        img {
+            max-width: 100%;
+            margin-top: 15px;
+        }
+
+        pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            background: #eee;
+            padding: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>PP-OCRv6 Tiny Detection</h2>
+
+    <input type="file" id="file" accept="image/*">
+
+    <p id="status">Initializing model...</p>
+    <div style="position:relative; display:inline-block; max-width:100%;">
+        <img id="preview" style="display:block; max-width:100%;">
+        <canvas id="overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;">
+        </canvas>
+    </div>
+    <h3>Detection result</h3>
+    <pre id="result"></pre>
+
+    <script type="module">
+        import { PaddleOCR } from
+            "https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js/+esm";
+
+        const status = document.getElementById("status");
+        const resultElement = document.getElementById("result");
+
+        let detector;
+
+
+        async function initialize() {
+            try {
+                console.log("[OCR] Starting initialization...");
+                console.time("OCR initialization");
+
+                status.textContent = "Initializing OCR runtime...";
+
+                console.log("[OCR] Creating models...");
+
+                const initPromise = PaddleOCR.create({
+                    textDetectionModelName: "PP-OCRv6_tiny_det",
+                    textRecognitionModelName: "PP-OCRv6_tiny_rec",
+                    ortOptions: {
+                        backend: "wasm",
+                        numThreads: 2
+                    }
+                });
+
+
+                detector = await Promise.race([
+                    initPromise,
+                ]);
+
+                console.timeEnd("OCR initialization");
+
+                console.log("[OCR] Initialization summary:",
+                    detector.getInitializationSummary()
+                );
+
+                status.textContent = "Model ready!";
+
+            } catch (error) {
+                console.error("[OCR] Initialization error:", error);
+                status.textContent = error.message;
+            }
+        }
+
+
+        document.getElementById("file").onchange = async (event) => {
+            const file = event.target.files[0];
+            if (!file || !detector) return;
+
+            const image = document.getElementById("preview");
+            const canvas = document.getElementById("overlay");
+            const ctx = canvas.getContext("2d");
+
+            image.src = URL.createObjectURL(file);
+            await image.decode();
+
+            status.textContent = "Detecting...";
+
+            try {
+                const [output] = await detector.predict(image);
+
+                console.log("Detection output:", output);
+                console.log("First detection item:", output.items[0]);
+                console.log("All item keys:", Object.keys(output.items[0]));
+
+                // Match canvas coordinates to original image dimensions
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ctx.strokeStyle = "#00e676";
+                ctx.lineWidth = Math.max(2, canvas.width / 400);
+
+                // Draw detected text polygons
+
+                for (const item of output.items) {
+                    const points = item.poly;
+                    if (!points || points.length < 3) continue;
+
+                    // Confidence-based color
+                    const confidence = item.score;
+                    ctx.strokeStyle =
+                        confidence >= 0.7 ? "#00e676" :
+                            confidence >= 0.4 ? "#ffca28" :
+                                "#ff5252";
+
+                    ctx.lineWidth = Math.max(2, canvas.width / 400);
+
+                    ctx.beginPath();
+                    ctx.moveTo(points[0][0], points[0][1]);
+
+                    for (let i = 1; i < points.length; i++) {
+                        ctx.lineTo(points[i][0], points[i][1]);
+                    }
+
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // Confidence label
+                    const x = Math.min(...points.map(p => p[0]));
+                    const y = Math.min(...points.map(p => p[1]));
+
+                    const label = `${(confidence * 100).toFixed(0)}%`;
+
+                    ctx.font = `${Math.max(14, canvas.width / 45)}px Arial`;
+                    ctx.fillStyle = ctx.strokeStyle;
+                    ctx.fillText(label, x, Math.max(18, y - 5));
+                }
+
+
+                resultElement.textContent = JSON.stringify({
+                    metrics: output.metrics,
+                    items: output.items
+                }, null, 2);
+
+                status.textContent =
+                    `Done! Detected ${output.metrics.detectedBoxes} text regions.`;
+
+            } catch (error) {
+                console.error(error);
+                status.textContent = "Detection failed: " + error.message;
+            }
+        };
+
+
+        initialize().catch(error => {
+            status.textContent = "Initialization failed: " + error.message;
+            console.error(error);
+        });
+    </script>
+</body>
+
+</html>
